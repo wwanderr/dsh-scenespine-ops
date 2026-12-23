@@ -14,21 +14,30 @@ const fingerprint = key => createHash('sha256').update(key).digest('hex');
 
 export class DiagnosticError extends Error {}
 
-export async function loadConfig() {
+export function configFile() {
   if (process.platform !== 'win32' || !process.env.LOCALAPPDATA) {
     throw new DiagnosticError('此版本需要 Windows 本机和当前 Windows 用户。');
   }
+  return join(process.env.LOCALAPPDATA, 'SceneSpine Harness', 'ssh.json');
+}
+
+export function validConnection(config) {
+  return config && typeof config.host === 'string' && /^[A-Za-z0-9][A-Za-z0-9.:-]{0,252}$/.test(config.host) &&
+    typeof config.user === 'string' && /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$/.test(config.user) &&
+    Number.isInteger(config.port) && config.port >= 1 && config.port <= 65535 &&
+    typeof config.logDirectory === 'string' && /^\/[A-Za-z0-9_/-]+$/.test(config.logDirectory) &&
+    typeof config.repository === 'string' && config.repository.length > 0 && config.repository.length < 1024;
+}
+
+export async function loadConfig() {
+  const file = configFile();
   try {
-    const config = JSON.parse(await readFile(join(process.env.LOCALAPPDATA, 'SceneSpine Harness', 'ssh.json'), 'utf8'));
-    if (!/^[A-Za-z0-9][A-Za-z0-9.:-]{0,252}$/.test(config.host) ||
-        !/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$/.test(config.user) ||
-        !Number.isInteger(config.port) || config.port < 1 || config.port > 65535 ||
-        !/^\/[A-Za-z0-9_/-]+$/.test(config.logDirectory) ||
-        typeof config.repository !== 'string' ||
+    const config = JSON.parse(await readFile(file, 'utf8'));
+    if (!validConnection(config) ||
         typeof config.password !== 'string' || !/^[a-f0-9]{64,}$/i.test(config.password)) throw new Error();
     return config;
   } catch {
-    throw new DiagnosticError('请在本机运行插件的 Configure-SSH.ps1，保存 SSH 配置。');
+    throw new DiagnosticError('请在 Harness 侧栏打开「SceneSpine 运维」，保存 SSH 配置。');
   }
 }
 
@@ -59,8 +68,7 @@ export async function trustedKeys(config, signal) {
   throw new DiagnosticError('本机 OpenSSH 没有可用的信任记录，请先使用 OpenSSH 核对并信任主机。');
 }
 
-async function decrypt(ciphertext, signal) {
-  const script = `$ErrorActionPreference='Stop'
+const decryptScript = `$ErrorActionPreference='Stop'
     $ciphertext=[Console]::ReadLine()
     $secret=ConvertTo-SecureString -String $ciphertext
     $pointer=[Runtime.InteropServices.Marshal]::SecureStringToBSTR($secret)
@@ -71,23 +79,41 @@ async function decrypt(ciphertext, signal) {
       [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer)
       $secret.Dispose()
     }`;
+
+const encryptScript = `$ErrorActionPreference='Stop'
+  $inputBytes=[Convert]::FromBase64String([Console]::ReadLine())
+  try {
+    $secret=ConvertTo-SecureString -String ([Text.Encoding]::UTF8.GetString($inputBytes)) -AsPlainText -Force
+    try { [Console]::Write((ConvertFrom-SecureString -SecureString $secret)) }
+    finally { $secret.Dispose() }
+  } finally { [Array]::Clear($inputBytes,0,$inputBytes.Length) }`;
+
+function protectedCredential(script, input, signal) {
   return new Promise((resolve, reject) => {
     const powershell = join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+    // Harness can inherit PowerShell 7's module path. Windows PowerShell must load its own security module.
+    const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => key.toLowerCase() !== 'psmodulepath'));
     const child = execFile(powershell, ['-NoProfile', '-NonInteractive', '-Command', script], {
-      windowsHide: true, timeout: 5000, maxBuffer: 16384, signal
+      windowsHide: true, timeout: 5000, maxBuffer: 16384, signal, env
     }, (error, stdout) => {
-      if (error || !stdout) return reject(new DiagnosticError('无法解密 SSH 密码，请用当前 Windows 用户重新配置。'));
+      if (error || !stdout) return reject(new DiagnosticError('无法使用当前 Windows 用户处理 SSH 密码。'));
       resolve(stdout);
     });
     child.stdin.on('error', () => {});
-    child.stdin.end(ciphertext + '\n');
+    child.stdin.end(input + '\n');
   });
+}
+
+export async function encryptPassword(password, signal) {
+  const value = await protectedCredential(encryptScript, Buffer.from(password, 'utf8').toString('base64'), signal);
+  if (!/^[a-f0-9]{64,}$/i.test(value)) throw new DiagnosticError('Windows 密码加密失败。');
+  return value;
 }
 
 export async function withSftp(config, signal, operation) {
   const active = AbortSignal.any([signal, AbortSignal.timeout(18000)]);
   const trusted = await trustedKeys(config, active);
-  let password = await decrypt(config.password, active);
+  let password = await protectedCredential(decryptScript, config.password, active);
   active.throwIfAborted();
   const client = new ssh2.Client();
   let mismatch = false;

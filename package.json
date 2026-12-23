@@ -1,13 +1,48 @@
 {
   "name": "dsh-scenespine-ops",
-  "version": "0.1.1",
+  "version": "0.2.2",
   "description": "Read-only SceneSpine log diagnostics for DeepSeek Harness",
   "type": "module",
   "main": "src/plugin.js",
-  "files": ["src", "Configure-SSH.ps1", "Configure-SSH-GUI.ps1", "cordis.patch.yml"],
-  "keywords": ["dsh-plugin", "deepseek-harness", "ssh"],
-  "engines": { "node": ">=22" },
-  "scripts": { "test": "node --test" },
-  "dependencies": { "ssh2": "1.17.0" },
-  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+  "exports": {
+    ".": "./src/plugin.js",
+    "./client": "./src/client.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "Configure-SSH.ps1",
+    "Configure-SSH-GUI.ps1",
+    "cordis.patch.yml"
+  ],
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "ssh"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "ssh2": "1.17.0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-layout"
+      ],
+      "external": [
+        "react"
+      ],
+      "platform": "web"
+    }
+  }
 }

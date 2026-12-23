@@ -12,19 +12,13 @@ dsh plugin --profile web add <插件-tgz-路径>
 
 ## 本机配置 SSH
 
-运行配置窗口，输入 SSH 主机、端口、账号和密码。用 OpenSSH 登录且核实过的主机应已在本机 `~/.ssh/known_hosts` 中。新主机先在 OpenSSH 中通过可信渠道核实身份。默认仓库为 `D:\code\SceneSpine`，默认日志目录为 `/srv/scenespine/logs`，均可在窗口里修改。
+在本机打开 Harness Web，从侧栏进入「SceneSpine 运维」，输入 SSH 主机、端口、账号和密码，点「测试连接」或「保存配置」。用 OpenSSH 登录且核实过的主机应已在本机 `~/.ssh/known_hosts` 中。新主机先在 OpenSSH 中通过可信渠道核实身份。默认仓库为 `D:\code\SceneSpine`，默认日志目录为 `/srv/scenespine/logs`，都可以展开「仓库与日志目录」修改。
 
-```powershell
-powershell.exe -NoProfile -STA -File .\Configure-SSH-GUI.ps1
-```
+## 在对话中调用
 
-也可用命令行配置：
-
-```powershell
-.\Configure-SSH.ps1 -SshHost <主机名> -SshUser <SSH用户>
-```
-
-然后在对话里说「测试 SceneSpine 线上 SSH」或「看看生产环境最近的报错，定位具体代码行」。如果知道部署提交，可以在对话中提供 SHA。结果中的 `local-head` 表示以本地 HEAD 对照，`lineExists` 表示该行在选定提交的文件中存在。栈行可能随版本变化。
+- `/scenespine-check` 测试 SSH 和日志目录。
+- `/scenespine-errors [请求 ID 或错误关键词]` 查近期报错并在对话中显示定位结果。这两个斜杠命令由 Harness 本机运行。
+- 也可以说「看看生产环境最近的报错，定位具体代码行」，让模型按需调用工具。如果知道部署提交，可以在对话中提供 SHA。结果中的 `local-head` 表示以本地 HEAD 对照，`lineExists` 表示该行在选定提交的文件中存在。
 
 ## 数据边界
 
