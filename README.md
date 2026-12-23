@@ -1,4 +1,4 @@
-# SceneSpine Ops for DeepSeek Harness
+# SSH 日志诊断 · SSH Log Diagnostics
 
 Windows 本地插件。在 DeepSeek Harness 对话中检查 SSH、查询 SceneSpine 生产日志，并将 Python 堆栈对照本地 Git 提交。使用 Harness 当前启用的模型和权限设置。
 
@@ -12,7 +12,7 @@ dsh plugin --profile web add <插件-tgz-路径>
 
 ## 本机配置 SSH
 
-在本机打开 Harness Web，从侧栏进入「SceneSpine 运维」，输入 SSH 主机、端口、账号和密码，点「测试连接」或「保存配置」。用 OpenSSH 登录且核实过的主机应已在本机 `~/.ssh/known_hosts` 中。新主机先在 OpenSSH 中通过可信渠道核实身份。默认仓库为 `D:\code\SceneSpine`，默认日志目录为 `/srv/scenespine/logs`，都可以展开「仓库与日志目录」修改。
+在本机打开 Harness Web，从侧栏进入「SSH 日志诊断」，输入 SSH 主机、端口、账号和密码，点「测试连接」或「保存配置」。用 OpenSSH 登录且核实过的主机应已在本机 `~/.ssh/known_hosts` 中。新主机先在 OpenSSH 中通过可信渠道核实身份。默认仓库为 `D:\code\SceneSpine`，默认日志目录为 `/srv/scenespine/logs`，都可以展开「仓库与日志目录」修改。
 
 ## 在对话中调用
 

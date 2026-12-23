@@ -148,7 +148,7 @@ window.__ModuleLoader__.load({
           .sp-ssh-usage { margin-top: 30px; border-top: 1px solid color-mix(in srgb,currentColor 25%,transparent); padding-top: 14px; line-height: 1.7; }
         `),
         h('div', { className: 'sp-ssh-content' },
-          h('h1', { id: 'sp-ssh-title' }, 'SceneSpine 运维'),
+          h('h1', { id: 'sp-ssh-title' }, 'SSH 日志诊断'),
           h('p', null, '配置线上 SSH。密码加密保存在这台 Windows 电脑。'),
           settings && h('form', { onSubmit: event => { event.preventDefault(); if (!pending) void submit('save'); } },
             h('div', { className: 'sp-ssh-fields' },
@@ -178,7 +178,7 @@ window.__ModuleLoader__.load({
 
     function apply(ctx) {
       ctx.effect(() => ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
-        name: 'sidebar.panellist', id: panel, order: 41, label: 'SceneSpine 运维'
+        name: 'sidebar.panellist', id: panel, order: 41, label: 'SSH 日志诊断'
       }, () => h('span', { 'aria-hidden': true }, '›'))));
       ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
         name: 'main', key: panel

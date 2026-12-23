@@ -37,7 +37,7 @@ export async function loadConfig() {
         typeof config.password !== 'string' || !/^[a-f0-9]{64,}$/i.test(config.password)) throw new Error();
     return config;
   } catch {
-    throw new DiagnosticError('请在 Harness 侧栏打开「SceneSpine 运维」，保存 SSH 配置。');
+    throw new DiagnosticError('请在 Harness 侧栏打开「SSH 日志诊断」，保存 SSH 配置。');
   }
 }
 
