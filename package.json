@@ -1,10 +1,10 @@
 {
   "name": "dsh-scenespine-ops",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Read-only SceneSpine log diagnostics for DeepSeek Harness",
   "type": "module",
   "main": "src/plugin.js",
-  "files": ["src", "Configure-SSH.ps1", "cordis.patch.yml"],
+  "files": ["src", "Configure-SSH.ps1", "Configure-SSH-GUI.ps1", "cordis.patch.yml"],
   "keywords": ["dsh-plugin", "deepseek-harness", "ssh"],
   "engines": { "node": ">=22" },
   "scripts": { "test": "node --test" },

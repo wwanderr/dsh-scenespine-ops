@@ -3,7 +3,8 @@ param(
     [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$')][string]$SshUser,
     [ValidateRange(1, 65535)][int]$Port = 22,
     [ValidatePattern('^/[A-Za-z0-9_/-]+$')][string]$LogDirectory = '/srv/scenespine/logs',
-    [string]$Repository = 'D:\code\SceneSpine'
+    [string]$Repository = 'D:\code\SceneSpine',
+    [Security.SecureString]$Password
 )
 
 $ErrorActionPreference = 'Stop'
@@ -17,7 +18,8 @@ $repoPath = (Resolve-Path -LiteralPath $Repository).Path
 & git -C $repoPath rev-parse --verify HEAD | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'Repository must contain at least one Git commit.' }
 
-$password = Read-Host 'SSH password (hidden, stored with Windows DPAPI)' -AsSecureString
+$disposePassword = !$PSBoundParameters.ContainsKey('Password')
+if ($disposePassword) { $Password = Read-Host 'SSH password (hidden, stored with Windows DPAPI)' -AsSecureString }
 try {
     if ($password.Length -eq 0) { throw 'An SSH password is required.' }
     $configuration = [ordered]@{
@@ -41,5 +43,5 @@ try {
     }
     Write-Host 'SSH settings saved for this Windows account.'
 } finally {
-    $password.Dispose()
+    if ($disposePassword) { $Password.Dispose() }
 }

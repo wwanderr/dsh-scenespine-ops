@@ -12,7 +12,13 @@ dsh plugin --profile web add <插件-tgz-路径>
 
 ## 本机配置 SSH
 
-用 PowerShell 运行插件包内的配置脚本，按提示输入密码。用 OpenSSH 登录且核实过的主机应已在本机 `~/.ssh/known_hosts` 中。新主机先在 OpenSSH 中通过可信渠道核实身份。默认仓库为 `D:\code\SceneSpine`，默认日志目录为 `/srv/scenespine/logs`，均可在运行脚本时覆盖。
+运行配置窗口，输入 SSH 主机、端口、账号和密码。用 OpenSSH 登录且核实过的主机应已在本机 `~/.ssh/known_hosts` 中。新主机先在 OpenSSH 中通过可信渠道核实身份。默认仓库为 `D:\code\SceneSpine`，默认日志目录为 `/srv/scenespine/logs`，均可在窗口里修改。
+
+```powershell
+powershell.exe -NoProfile -STA -File .\Configure-SSH-GUI.ps1
+```
+
+也可用命令行配置：
 
 ```powershell
 .\Configure-SSH.ps1 -SshHost <主机名> -SshUser <SSH用户>
