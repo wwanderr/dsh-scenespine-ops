@@ -1,9 +1,83 @@
 window.__ModuleLoader__.load({
   id: 'dsh-scenespine-ops',
   factory(require) {
-    const { createElement: h, useEffect, useState } = require('react');
+    const { createElement: h, useEffect, useState, useSyncExternalStore } = require('react');
     const panel = 'dsh-scenespine-ops';
     const endpoint = '/api/scenespine-ops/settings';
+    const commandLabels = {
+      'scenespine-check': '测试线上 SSH',
+      'scenespine-errors': '查询近期报错'
+    };
+
+    function registerCommandResults(ctx) {
+      const results = new Map();
+      const changed = new EventTarget();
+      const publish = (id, result) => {
+        results.delete(id);
+        if (result) results.set(id, result);
+        if (results.size > 24) results.delete(results.keys().next().value);
+        changed.dispatchEvent(new Event('change'));
+      };
+      const subscribe = callback => {
+        changed.addEventListener('change', callback);
+        return () => changed.removeEventListener('change', callback);
+      };
+      function CommandResult({ sessionId }) {
+        const result = useSyncExternalStore(subscribe, () => results.get(sessionId));
+        if (!result) return null;
+        return h('section', {
+          'aria-label': result.title,
+          style: {
+            position: 'absolute', bottom: 'calc(100% + 8px)', insetInline: 0, zIndex: 99,
+            background: 'var(--dsw-specific-menu, Canvas)', color: 'var(--dsw-alias-label-primary, CanvasText)',
+            border: '1px solid var(--dsw-alias-border-l1, ButtonBorder)', borderRadius: '8px',
+            boxShadow: 'var(--dsw-elevation-prominent)', padding: '12px', pointerEvents: 'auto'
+          }
+        },
+        h('div', { style: { display: 'flex', justifyContent: 'space-between', gap: '12px' } },
+          h('strong', null, result.title),
+          h('button', {
+            type: 'button', onClick: () => publish(sessionId, null),
+            style: { background: 'transparent', color: 'inherit', border: '0', padding: '6px 10px', cursor: 'pointer' }
+          }, '关闭结果')),
+        h('div', {
+          role: result.error ? 'alert' : 'status',
+          style: { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: '220px', overflow: 'auto', marginTop: '6px' }
+        }, result.text));
+      }
+
+      ctx.effect(() => ctx.slots.inject('conversation.input.overlay', () => ctx.slots.register({
+        name: 'conversation.input.overlay', id: 'scenespine-command-result', order: 2,
+        inject: sessionId => ({ sessionId })
+      }, CommandResult)));
+
+      ctx.on('command/executed', (sessionId, name, result) => {
+        if (Object.hasOwn(commandLabels, name)) publish(sessionId, {
+          title: commandLabels[name], text: result.text || '命令已完成。', error: result.kind === 'error'
+        });
+      });
+
+      for (const [name, title] of Object.entries(commandLabels)) {
+        ctx.effect(() => ctx.commandUi.decorate({
+          name, available: () => true,
+          ui: {
+            kind: 'action',
+            async run({ sessionId }) {
+              if (results.get(sessionId)?.pending) return;
+              publish(sessionId, { title, text: '正在执行…', pending: true });
+              try {
+                const response = await ctx.remote.commands.execute(sessionId, `/${name}`, []);
+                const result = response.ok && response.value?.result;
+                if (!result) throw new Error();
+                publish(sessionId, { title, text: result.text || '命令已完成。', error: result.kind === 'error' });
+              } catch {
+                publish(sessionId, { title, text: '未能执行命令，请检查 Harness 连接后重试。', error: true });
+              }
+            }
+          }
+        }));
+      }
+    }
 
     async function request(options) {
       const response = await fetch(endpoint, { credentials: 'same-origin', cache: 'no-store', ...options });
@@ -109,6 +183,7 @@ window.__ModuleLoader__.load({
       ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
         name: 'main', key: panel
       }, SettingsPage)));
+      ctx.inject(['commandUi', 'remote', 'remote.commands'], registerCommandResults);
     }
 
     return { inject: ['slots'], apply };

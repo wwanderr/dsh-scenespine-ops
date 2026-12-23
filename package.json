@@ -1,6 +1,6 @@
 {
   "name": "dsh-scenespine-ops",
-  "version": "0.2.2",
+  "version": "0.2.4",
   "description": "Read-only SceneSpine log diagnostics for DeepSeek Harness",
   "type": "module",
   "main": "src/plugin.js",
@@ -37,7 +37,8 @@
       "inject": [
         "@deepseek-ai/dsh-client-ui-renderer",
         "@deepseek-ai/dsh-client-ui-sidebar",
-        "@deepseek-ai/dsh-client-ui-layout"
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-commands"
       ],
       "external": [
         "react"
